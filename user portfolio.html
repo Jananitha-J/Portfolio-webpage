@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Portfolio Generator</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { font-family: Arial, sans-serif; background: #f5f0fd; color: #1a0e2e; }
+
+/* HEADER */
+header { background: #6d4fab; color: #fff; text-align: center; padding: 2.5rem 5%; }
+header h1 { font-size: 2rem; font-weight: 700; margin-bottom: 0.5rem; }
+header p { font-size: 1rem; opacity: 0.85; }
+
+/* TABS */
+.tabs { display: flex; background: #fff; border-bottom: 2px solid #e8dff8; padding: 0 5%; gap: 0; overflow-x: auto; }
+.tab { padding: 1rem 1.5rem; font-size: 0.88rem; font-weight: 700; color: #6b5b8a; cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; transition: all 0.2s; }
+.tab.active { color: #6d4fab; border-bottom-color: #6d4fab; }
+.tab:hover { color: #6d4fab; }
+
+/* FORM AREA */
+.form-area { padding: 2rem 5%; max-width: 900px; margin: 0 auto; }
+.step { display: none; }
+.step.active { display: block; }
+.step-title { font-size: 1.3rem; font-weight: 700; color: #6d4fab; margin-bottom: 0.3rem; }
+.step-desc { font-size: 0.88rem; color: #6b5b8a; margin-bottom: 1.5rem; }
+
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.fg { margin-bottom: 1rem; }
+.fg.full { grid-column: 1 / -1; }
+.fg label { display: block; font-size: 0.8rem; font-weight: 700; color: #1a0e2e; margin-bottom: 0.4rem; }
+.fg input, .fg textarea, .fg select { width: 100%; padding: 10px 14px; border: 1.5px solid #e8dff8; border-radius: 10px; font-family: Arial, sans-serif; font-size: 0.88rem; color: #1a0e2e; background: #fff; outline: none; }
+.fg input:focus, .fg textarea:focus, .fg select:focus { border-color: #9b79d0; box-shadow: 0 0 0 3px rgba(155,121,208,0.12); }
+.fg textarea { resize: vertical; min-height: 80px; }
+
+/* EDU / SKILL / PROJECT BLOCKS */
+.block { background: #fff; border-radius: 14px; padding: 1.3rem; border: 1px solid #e8dff8; margin-bottom: 1rem; position: relative; }
+.block-title { font-size: 0.9rem; font-weight: 700; color: #6d4fab; margin-bottom: 1rem; }
+.remove-btn { position: absolute; top: 1rem; right: 1rem; background: #fee2e2; color: #dc2626; border: none; border-radius: 8px; padding: 4px 10px; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+.remove-btn:hover { background: #dc2626; color: #fff; }
+.add-btn { background: #f5f0fd; color: #6d4fab; border: 2px dashed #9b79d0; border-radius: 10px; padding: 10px; width: 100%; font-size: 0.88rem; font-weight: 700; cursor: pointer; margin-top: 0.5rem; }
+.add-btn:hover { background: #e8dff8; }
+
+/* COLOR PICKER */
+.color-grid { display: flex; gap: 0.8rem; flex-wrap: wrap; margin-top: 0.5rem; }
+.color-opt { width: 38px; height: 38px; border-radius: 50%; cursor: pointer; border: 3px solid transparent; transition: all 0.2s; }
+.color-opt.selected { border-color: #1a0e2e; transform: scale(1.15); }
+
+/* NAV BUTTONS */
+.nav-btns { display: flex; justify-content: space-between; align-items: center; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #e8dff8; }
+.btn { padding: 12px 28px; border-radius: 50px; font-size: 0.92rem; font-weight: 700; cursor: pointer; border: none; font-family: Arial, sans-serif; }
+.btn-p { background: #9b79d0; color: #fff; }
+.btn-p:hover { background: #6d4fab; }
+.btn-o { background: transparent; color: #6d4fab; border: 2px solid #9b79d0; }
+.btn-o:hover { background: #e8dff8; }
+.btn-gen { background: #16a34a; color: #fff; font-size: 1rem; padding: 14px 36px; }
+.btn-gen:hover { background: #15803d; }
+
+/* PROGRESS BAR */
+.progress-wrap { background: #fff; padding: 1rem 5%; border-bottom: 1px solid #e8dff8; }
+.progress-bar-bg { background: #e8dff8; border-radius: 50px; height: 8px; }
+.progress-bar-fill { background: linear-gradient(90deg, #9b79d0, #6d4fab); height: 8px; border-radius: 50px; transition: width 0.4s ease; }
+.progress-label { font-size: 0.78rem; color: #6b5b8a; font-weight: 600; margin-top: 0.4rem; }
+
+/* PREVIEW MODAL */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 9999; align-items: center; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal { background: #fff; border-radius: 20px; padding: 2rem; max-width: 500px; width: 90%; text-align: center; }
+.modal h2 { font-size: 1.4rem; font-weight: 700; color: #6d4fab; margin-bottom: 0.5rem; }
+.modal p { color: #6b5b8a; font-size: 0.9rem; margin-bottom: 1.5rem; line-height: 1.6; }
+.modal-btns { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+
+@media(max-width:600px){ .form-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Portfolio Generator</h1>
+  <p>Fill in your details and download your own professional portfolio instantly!</p>
+</header>
+
+<!-- PROGRESS -->
+<div class="progress-wrap">
+  <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBar" style="width:20%"></div></div>
+  <div class="progress-label" id="progressLabel">Step 1 of 5 — Personal Info</div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="goToStep(1)">1. Personal</div>
+  <div class="tab" onclick="goToStep(2)">2. Education</div>
+  <div class="tab" onclick="goToStep(3)">3. Skills</div>
+  <div class="tab" onclick="goToStep(4)">4. Projects</div>
+  <div class="tab" onclick="goToStep(5)">5. Style</div>
+</div>
+
+<!-- FORM AREA -->
+<div class="form-area">
+
+  <!-- STEP 1: PERSONAL -->
+  <div class="step active" id="step1">
+    <div class="step-title">Personal Information</div>
+    <div class="step-desc">Tell us about yourself — this will appear in the Hero and About sections.</div>
+    <div class="form-grid">
+      <div class="fg"><label>Full Name *</label><input type="text" id="name" placeholder="e.g. Jananitha J"/></div>
+      <div class="fg"><label>Job Title *</label><input type="text" id="jobtitle" placeholder="e.g. Java Developer"/></div>
+      <div class="fg"><label>Email *</label><input type="email" id="email" placeholder="yourname@gmail.com"/></div>
+      <div class="fg"><label>Phone</label><input type="text" id="phone" placeholder="+91 9999999999"/></div>
+      <div class="fg"><label>Location</label><input type="text" id="location" placeholder="e.g. Chennai, Tamil Nadu"/></div>
+      <div class="fg"><label>LinkedIn URL</label><input type="text" id="linkedin" placeholder="linkedin.com/in/yourname"/></div>
+      <div class="fg"><label>GitHub URL</label><input type="text" id="github" placeholder="github.com/yourname"/></div>
+      <div class="fg"><label>Projects Count</label><input type="text" id="projcount" placeholder="e.g. 3+"/></div>
+      <div class="fg"><label>Certificates Count</label><input type="text" id="certcount" placeholder="e.g. 4+"/></div>
+      <div class="fg full"><label>About / Bio *</label><textarea id="bio" placeholder="Write 2-3 sentences about yourself, your background and what you're looking for..."></textarea></div>
+    </div>
+    <div class="nav-btns">
+      <span></span>
+      <button class="btn btn-p" onclick="goToStep(2)">Next: Education &rarr;</button>
+    </div>
+  </div>
+
+  <!-- STEP 2: EDUCATION -->
+  <div class="step" id="step2">
+    <div class="step-title">Education</div>
+    <div class="step-desc">Add your academic qualifications from latest to oldest.</div>
+    <div id="eduBlocks">
+      <div class="block" id="edu0">
+        <div class="block-title">Qualification 1</div>
+        <button class="remove-btn" onclick="removeBlock('edu0')">Remove</button>
+        <div class="form-grid">
+          <div class="fg"><label>Degree / Level</label><input type="text" placeholder="e.g. Bachelor of Engineering" class="edu-degree"/></div>
+          <div class="fg"><label>Field of Study</label><input type="text" placeholder="e.g. Computer Science" class="edu-field"/></div>
+          <div class="fg"><label>Institution Name</label><input type="text" placeholder="e.g. KSR Institute" class="edu-school"/></div>
+          <div class="fg"><label>Year (From - To)</label><input type="text" placeholder="e.g. 2020 - 2024" class="edu-year"/></div>
+          <div class="fg"><label>Grade / Percentage / CGPA</label><input type="text" placeholder="e.g. CGPA: 8.0 or 88%" class="edu-grade"/></div>
+        </div>
+      </div>
+    </div>
+    <button class="add-btn" onclick="addEdu()">+ Add Another Qualification</button>
+    <div class="nav-btns">
+      <button class="btn btn-o" onclick="goToStep(1)">&larr; Back</button>
+      <button class="btn btn-p" onclick="goToStep(3)">Next: Skills &rarr;</button>
+    </div>
+  </div>
+
+  <!-- STEP 3: SKILLS -->
+  <div class="step" id="step3">
+    <div class="step-title">Skills</div>
+    <div class="step-desc">Add your skill categories and the technologies you know.</div>
+    <div id="skillBlocks">
+      <div class="block" id="skill0">
+        <div class="block-title">Skill Category 1</div>
+        <button class="remove-btn" onclick="removeBlock('skill0')">Remove</button>
+        <div class="form-grid">
+          <div class="fg"><label>Category Name</label><input type="text" placeholder="e.g. Programming Languages" class="skill-cat"/></div>
+          <div class="fg"><label>Icon / Emoji</label><input type="text" placeholder="e.g. ☕ or 🧠" class="skill-icon"/></div>
+          <div class="fg full"><label>Skills (comma separated)</label><input type="text" placeholder="e.g. Java, Python, JavaScript, HTML, CSS" class="skill-list"/></div>
+        </div>
+      </div>
+    </div>
+    <button class="add-btn" onclick="addSkill()">+ Add Skill Category</button>
+    <div class="nav-btns">
+      <button class="btn btn-o" onclick="goToStep(2)">&larr; Back</button>
+      <button class="btn btn-p" onclick="goToStep(4)">Next: Projects &rarr;</button>
+    </div>
+  </div>
+
+  <!-- STEP 4: PROJECTS & CERTS -->
+  <div class="step" id="step4">
+    <div class="step-title">Projects & Certificates</div>
+    <div class="step-desc">Showcase your work and achievements.</div>
+
+    <div style="font-size:1rem;font-weight:700;color:#1a0e2e;margin-bottom:0.8rem;">Projects</div>
+    <div id="projBlocks">
+      <div class="block" id="proj0">
+        <div class="block-title">Project 1</div>
+        <button class="remove-btn" onclick="removeBlock('proj0')">Remove</button>
+        <div class="form-grid">
+          <div class="fg"><label>Project Name</label><input type="text" placeholder="e.g. Banking Application" class="proj-name"/></div>
+          <div class="fg"><label>Emoji / Icon</label><input type="text" placeholder="e.g. 🏦" class="proj-icon"/></div>
+          <div class="fg"><label>Technologies Used</label><input type="text" placeholder="e.g. Java, OOP, HashMap" class="proj-tech"/></div>
+          <div class="fg"><label>GitHub Link</label><input type="text" placeholder="https://github.com/..." class="proj-link"/></div>
+          <div class="fg full"><label>Description</label><textarea placeholder="Describe what the project does in 2-3 lines..." class="proj-desc"></textarea></div>
+        </div>
+      </div>
+    </div>
+    <button class="add-btn" onclick="addProj()">+ Add Project</button>
+
+    <div style="font-size:1rem;font-weight:700;color:#1a0e2e;margin:1.5rem 0 0.8rem;">Certificates</div>
+    <div id="certBlocks">
+      <div class="block" id="cert0">
+        <div class="block-title">Certificate 1</div>
+        <button class="remove-btn" onclick="removeBlock('cert0')">Remove</button>
+        <div class="form-grid">
+          <div class="fg"><label>Certificate Name</label><input type="text" placeholder="e.g. Java (Basic)" class="cert-name"/></div>
+          <div class="fg"><label>Issued By</label><input type="text" placeholder="e.g. HackerRank" class="cert-by"/></div>
+          <div class="fg"><label>Year</label><input type="text" placeholder="e.g. 2024" class="cert-year"/></div>
+          <div class="fg"><label>Icon Letters</label><input type="text" placeholder="e.g. J or HR" class="cert-icon"/></div>
+        </div>
+      </div>
+    </div>
+    <button class="add-btn" onclick="addCert()">+ Add Certificate</button>
+
+    <div class="nav-btns">
+      <button class="btn btn-o" onclick="goToStep(3)">&larr; Back</button>
+      <button class="btn btn-p" onclick="goToStep(5)">Next: Style &rarr;</button>
+    </div>
+  </div>
+
+  <!-- STEP 5: STYLE -->
+  <div class="step" id="step5">
+    <div class="step-title">Choose Your Style</div>
+    <div class="step-desc">Pick a color theme for your portfolio.</div>
+
+    <div class="fg">
+      <label>Color Theme</label>
+      <div class="color-grid">
+        <div class="color-opt selected" style="background:#9b79d0" data-primary="#9b79d0" data-dark="#6d4fab" data-light="#e8dff8" data-pale="#f5f0fd" title="Lilac" onclick="selectColor(this)"></div>
+        <div class="color-opt" style="background:#3b82f6" data-primary="#3b82f6" data-dark="#1d4ed8" data-light="#dbeafe" data-pale="#eff6ff" title="Blue" onclick="selectColor(this)"></div>
+        <div class="color-opt" style="background:#10b981" data-primary="#10b981" data-dark="#059669" data-light="#d1fae5" data-pale="#ecfdf5" title="Green" onclick="selectColor(this)"></div>
+        <div class="color-opt" style="background:#f59e0b" data-primary="#f59e0b" data-dark="#d97706" data-light="#fef3c7" data-pale="#fffbeb" title="Amber" onclick="selectColor(this)"></div>
+        <div class="color-opt" style="background:#ef4444" data-primary="#ef4444" data-dark="#dc2626" data-light="#fee2e2" data-pale="#fef2f2" title="Red" onclick="selectColor(this)"></div>
+        <div class="color-opt" style="background:#ec4899" data-primary="#ec4899" data-dark="#db2777" data-light="#fce7f3" data-pale="#fdf2f8" title="Pink" onclick="selectColor(this)"></div>
+        <div class="color-opt" style="background:#0ea5e9" data-primary="#0ea5e9" data-dark="#0284c7" data-light="#e0f2fe" data-pale="#f0f9ff" title="Sky" onclick="selectColor(this)"></div>
+        <div class="color-opt" style="background:#6366f1" data-primary="#6366f1" data-dark="#4f46e5" data-light="#e0e7ff" data-pale="#eef2ff" title="Indigo" onclick="selectColor(this)"></div>
+      </div>
+    </div>
+
+    <div class="fg" style="margin-top:1.5rem">
+      <label>Hero Tagline (shown above your name)</label>
+      <input type="text" id="tagline" placeholder="e.g. Welcome to My Portfolio" value="Welcome to My Portfolio"/>
+    </div>
+
+    <div class="nav-btns">
+      <button class="btn btn-o" onclick="goToStep(4)">&larr; Back</button>
+      <button class="btn btn-gen" onclick="generatePortfolio()">Generate My Portfolio!</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- SUCCESS MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div style="font-size:3rem;margin-bottom:0.8rem;">🎉</div>
+    <h2>Your Portfolio is Ready!</h2>
+    <p>Your personalized portfolio has been generated. Click the button below to download it as an HTML file and open it in your browser!</p>
+    <div class="modal-btns">
+      <button class="btn btn-p" onclick="downloadPortfolio()">Download Portfolio</button>
+      <button class="btn btn-o" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentStep = 1;
+let selectedColor = { primary:'#9b79d0', dark:'#6d4fab', light:'#e8dff8', pale:'#f5f0fd' };
+let generatedHTML = '';
+let eduCount = 1, skillCount = 1, projCount = 1, certCount = 1;
+
+const stepNames = ['Personal Info','Education','Skills','Projects & Certs','Style'];
+
+function goToStep(n) {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('step' + n).classList.add('active');
+  document.querySelectorAll('.tab')[n-1].classList.add('active');
+  currentStep = n;
+  document.getElementById('progressBar').style.width = (n * 20) + '%';
+  document.getElementById('progressLabel').textContent = 'Step ' + n + ' of 5 — ' + stepNames[n-1];
+  window.scrollTo(0, 0);
+}
+
+function selectColor(el) {
+  document.querySelectorAll('.color-opt').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedColor = { primary: el.dataset.primary, dark: el.dataset.dark, light: el.dataset.light, pale: el.dataset.pale };
+}
+
+function removeBlock(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+function addEdu() {
+  const id = 'edu' + eduCount++;
+  const div = document.createElement('div');
+  div.className = 'block'; div.id = id;
+  div.innerHTML = `<div class="block-title">Qualification ${eduCount}</div>
+  <button class="remove-btn" onclick="removeBlock('${id}')">Remove</button>
+  <div class="form-grid">
+    <div class="fg"><label>Degree / Level</label><input type="text" placeholder="e.g. HSC / 12th" class="edu-degree"/></div>
+    <div class="fg"><label>Field of Study</label><input type="text" placeholder="e.g. Science" class="edu-field"/></div>
+    <div class="fg"><label>Institution Name</label><input type="text" placeholder="e.g. ABC School" class="edu-school"/></div>
+    <div class="fg"><label>Year (From - To)</label><input type="text" placeholder="e.g. 2019 - 2020" class="edu-year"/></div>
+    <div class="fg"><label>Grade / Percentage / CGPA</label><input type="text" placeholder="e.g. 88%" class="edu-grade"/></div>
+  </div>`;
+  document.getElementById('eduBlocks').appendChild(div);
+}
+
+function addSkill() {
+  const id = 'skill' + skillCount++;
+  const div = document.createElement('div');
+  div.className = 'block'; div.id = id;
+  div.innerHTML = `<div class="block-title">Skill Category ${skillCount}</div>
+  <button class="remove-btn" onclick="removeBlock('${id}')">Remove</button>
+  <div class="form-grid">
+    <div class="fg"><label>Category Name</label><input type="text" placeholder="e.g. Tools" class="skill-cat"/></div>
+    <div class="fg"><label>Icon / Emoji</label><input type="text" placeholder="e.g. 🛠️" class="skill-icon"/></div>
+    <div class="fg full"><label>Skills (comma separated)</label><input type="text" placeholder="e.g. Git, VS Code, MySQL" class="skill-list"/></div>
+  </div>`;
+  document.getElementById('skillBlocks').appendChild(div);
+}
+
+function addProj() {
+  const id = 'proj' + projCount++;
+  const div = document.createElement('div');
+  div.className = 'block'; div.id = id;
+  div.innerHTML = `<div class="block-title">Project ${projCount}</div>
+  <button class="remove-btn" onclick="removeBlock('${id}')">Remove</button>
+  <div class="form-grid">
+    <div class="fg"><label>Project Name</label><input type="text" placeholder="e.g. To-Do App" class="proj-name"/></div>
+    <div class="fg"><label>Emoji / Icon</label><input type="text" placeholder="e.g. ✅" class="proj-icon"/></div>
+    <div class="fg"><label>Technologies Used</label><input type="text" placeholder="e.g. HTML, CSS, JS" class="proj-tech"/></div>
+    <div class="fg"><label>GitHub Link</label><input type="text" placeholder="https://github.com/..." class="proj-link"/></div>
+    <div class="fg full"><label>Description</label><textarea placeholder="What does your project do?" class="proj-desc"></textarea></div>
+  </div>`;
+  document.getElementById('projBlocks').appendChild(div);
+}
+
+function addCert() {
+  const id = 'cert' + certCount++;
+  const div = document.createElement('div');
+  div.className = 'block'; div.id = id;
+  div.innerHTML = `<div class="block-title">Certificate ${certCount}</div>
+  <button class="remove-btn" onclick="removeBlock('${id}')">Remove</button>
+  <div class="form-grid">
+    <div class="fg"><label>Certificate Name</label><input type="text" placeholder="e.g. SQL (Basic)" class="cert-name"/></div>
+    <div class="fg"><label>Issued By</label><input type="text" placeholder="e.g. HackerRank" class="cert-by"/></div>
+    <div class="fg"><label>Year</label><input type="text" placeholder="e.g. 2024" class="cert-year"/></div>
+    <div class="fg"><label>Icon Letters</label><input type="text" placeholder="e.g. SQL" class="cert-icon"/></div>
+  </div>`;
+  document.getElementById('certBlocks').appendChild(div);
+}
+
+function generatePortfolio() {
+  const p = selectedColor.primary, d = selectedColor.dark, l = selectedColor.light, pa = selectedColor.pale;
+  const name = document.getElementById('name').value || 'Your Name';
+  const jobtitle = document.getElementById('jobtitle').value || 'Developer';
+  const email = document.getElementById('email').value || '';
+  const phone = document.getElementById('phone').value || '';
+  const location = document.getElementById('location').value || '';
+  const linkedin = document.getElementById('linkedin').value || '#';
+  const github = document.getElementById('github').value || '#';
+  const projcount = document.getElementById('projcount').value || '2+';
+  const certcount = document.getElementById('certcount').value || '4+';
+  const bio = document.getElementById('bio').value || '';
+  const tagline = document.getElementById('tagline').value || 'Welcome to My Portfolio';
+
+  // Education
+  let eduHTML = '';
+  document.querySelectorAll('#eduBlocks .block').forEach(b => {
+    const deg = b.querySelector('.edu-degree')?.value || '';
+    const field = b.querySelector('.edu-field')?.value || '';
+    const school = b.querySelector('.edu-school')?.value || '';
+    const year = b.querySelector('.edu-year')?.value || '';
+    const grade = b.querySelector('.edu-grade')?.value || '';
+    if (deg || school) {
+      eduHTML += `<div class="t-item"><span class="t-year">${year}</span><div class="t-deg">${deg}${field ? ' - ' + field : ''}</div><div class="t-school">${school}</div>${grade ? `<span class="t-grade">${grade}</span>` : ''}</div>`;
+    }
+  });
+
+  // Skills
+  let skillHTML = '';
+  document.querySelectorAll('#skillBlocks .block').forEach(b => {
+    const cat = b.querySelector('.skill-cat')?.value || '';
+    const icon = b.querySelector('.skill-icon')?.value || '⚙️';
+    const list = b.querySelector('.skill-list')?.value || '';
+    if (cat && list) {
+      const pills = list.split(',').map(s => `<span class="tag-pill">${s.trim()}</span>`).join('');
+      skillHTML += `<div class="sk-card"><div class="sk-icon">${icon}</div><h3>${cat}</h3><div class="tags">${pills}</div></div>`;
+    }
+  });
+
+  // Projects
+  let projHTML = '';
+  const projColors = ['linear-gradient(135deg,#e8dff8,#c3b0ef)','linear-gradient(135deg,#dff0e8,#a8d8be)','linear-gradient(135deg,#f5f0fd,#d4b8f0)','linear-gradient(135deg,#fef3c7,#fde68a)','linear-gradient(135deg,#fee2e2,#fca5a5)'];
+  let pi = 0;
+  document.querySelectorAll('#projBlocks .block').forEach(b => {
+    const pname = b.querySelector('.proj-name')?.value || '';
+    const picon = b.querySelector('.proj-icon')?.value || '💻';
+    const ptech = b.querySelector('.proj-tech')?.value || '';
+    const plink = b.querySelector('.proj-link')?.value || '#';
+    const pdesc = b.querySelector('.proj-desc')?.value || '';
+    if (pname) {
+      const pills = ptech.split(',').map(s => `<span class="proj-pill">${s.trim()}</span>`).join('');
+      projHTML += `<div class="proj-card"><div class="proj-top" style="background:${projColors[pi % projColors.length]}">${picon}</div><div class="proj-body"><div class="proj-pills">${pills}</div><div class="proj-title">${pname}</div><p class="proj-desc">${pdesc}</p><a href="${plink}" class="proj-link" target="_blank">View on GitHub &rarr;</a></div></div>`;
+      pi++;
+    }
+  });
+
+  // Certs
+  let certHTML = '';
+  document.querySelectorAll('#certBlocks .block').forEach(b => {
+    const cname = b.querySelector('.cert-name')?.value || '';
+    const cby = b.querySelector('.cert-by')?.value || '';
+    const cyear = b.querySelector('.cert-year')?.value || '';
+    const cicon = b.querySelector('.cert-icon')?.value || 'C';
+    if (cname) {
+      certHTML += `<div class="cert-card"><div class="cert-ic">${cicon}</div><div><div class="cert-name">${cname}</div><div class="cert-by">${cby}${cyear ? ' &bull; ' + cyear : ''}</div><span class="cert-ok">Verified</span></div></div>`;
+    }
+  });
+
+  const initials = name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0,2);
+
+  generatedHTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>${name} - Portfolio</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}html{scroll-behavior:smooth;}
+body{font-family:Arial,sans-serif;background:${pa};color:#1a0e2e;}
+::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-thumb{background:${p};border-radius:10px;}
+nav{position:fixed;top:0;width:100%;background:#fff;border-bottom:2px solid ${l};display:flex;align-items:center;justify-content:space-between;padding:0 5%;height:60px;z-index:999;}
+.logo{font-size:1.4rem;font-weight:700;color:${d};}
+.logo span{color:#f0a500;}
+.nav-links{display:flex;gap:1.5rem;list-style:none;}
+.nav-links a{text-decoration:none;color:#6b5b8a;font-size:0.9rem;font-weight:600;}
+.nav-links a:hover{color:${d};}
+.hero{min-height:100vh;display:flex;align-items:center;padding:80px 5% 60px;background:linear-gradient(135deg,${pa} 60%,${l} 100%);}
+.hero-tag{display:inline-block;background:${l};color:${d};font-size:0.8rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:6px 16px;border-radius:50px;margin-bottom:1rem;}
+.hero h1{font-size:3rem;font-weight:700;margin-bottom:0.8rem;line-height:1.2;}
+.hero h1 span{color:${p};}
+.hero p{font-size:1rem;color:#6b5b8a;margin-bottom:2rem;max-width:560px;line-height:1.7;}
+.hero-btns{display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:2.5rem;}
+.btn{padding:12px 28px;border-radius:50px;font-size:0.92rem;font-weight:700;cursor:pointer;border:none;text-decoration:none;display:inline-block;font-family:Arial,sans-serif;}
+.btn-p{background:${p};color:#fff;}.btn-p:hover{background:${d};}
+.btn-o{background:transparent;color:${d};border:2px solid ${p};}.btn-o:hover{background:${l};}
+.hero-stats{display:flex;gap:2.5rem;}
+.stat-n{font-size:2rem;font-weight:700;color:${d};}
+.stat-l{font-size:0.8rem;color:#6b5b8a;}
+section{padding:80px 5%;}
+.alt{background:#fff;}
+.sec-tag{display:inline-block;background:${l};color:${d};font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:5px 14px;border-radius:50px;margin-bottom:0.5rem;}
+.bar{width:48px;height:4px;background:${p};border-radius:4px;margin-bottom:0.8rem;}
+.sec-title{font-size:2rem;font-weight:700;margin-bottom:0.8rem;}
+.sec-desc{color:#6b5b8a;font-size:0.97rem;max-width:540px;margin-bottom:2.5rem;line-height:1.7;}
+.about-meta{display:grid;grid-template-columns:1fr 1fr;gap:1rem;max-width:500px;margin:1.5rem 0 2rem;}
+.meta-l{font-size:0.72rem;font-weight:700;color:${p};text-transform:uppercase;letter-spacing:1px;}
+.meta-v{font-size:0.9rem;color:#1a0e2e;font-weight:600;margin-top:2px;}
+.about-p{color:#6b5b8a;line-height:1.8;margin-bottom:1rem;max-width:650px;}
+.timeline{padding-left:2rem;position:relative;max-width:700px;}
+.timeline::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:${p};border-radius:2px;}
+.t-item{position:relative;margin-bottom:2rem;background:#fff;border-radius:14px;padding:1.4rem 1.8rem;box-shadow:0 4px 20px rgba(0,0,0,0.07);}
+.t-item::before{content:'';position:absolute;left:-2.45rem;top:1.6rem;width:12px;height:12px;background:${p};border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 3px ${l};}
+.t-year{display:inline-block;background:${l};color:${d};font-size:0.72rem;font-weight:700;padding:3px 12px;border-radius:50px;margin-bottom:0.4rem;}
+.t-deg{font-size:1rem;font-weight:700;color:#1a0e2e;margin-bottom:0.2rem;}
+.t-school{font-size:0.85rem;color:#6b5b8a;}
+.t-grade{display:inline-block;margin-top:0.5rem;font-size:0.78rem;font-weight:700;color:${d};background:${pa};padding:2px 10px;border-radius:50px;}
+.skills-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1.3rem;}
+.sk-card{background:#fff;border-radius:16px;padding:1.6rem;box-shadow:0 4px 20px rgba(0,0,0,0.07);border:1px solid ${l};}
+.sk-icon{font-size:1.6rem;margin-bottom:0.8rem;}
+.sk-card h3{font-size:0.95rem;font-weight:700;color:#1a0e2e;margin-bottom:0.8rem;}
+.tags{display:flex;flex-wrap:wrap;gap:0.4rem;}
+.tag-pill{background:${pa};color:${d};font-size:0.75rem;font-weight:600;padding:4px 11px;border-radius:50px;border:1px solid ${l};}
+.proj-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.3rem;}
+.proj-card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.07);border:1px solid ${l};}
+.proj-top{height:120px;display:flex;align-items:center;justify-content:center;font-size:3rem;}
+.proj-body{padding:1.3rem;}
+.proj-pills{display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.6rem;}
+.proj-pill{font-size:0.68rem;font-weight:700;color:${d};background:${l};padding:3px 10px;border-radius:50px;}
+.proj-title{font-size:1rem;font-weight:700;color:#1a0e2e;margin-bottom:0.4rem;}
+.proj-desc{font-size:0.82rem;color:#6b5b8a;line-height:1.6;margin-bottom:0.8rem;}
+.proj-link{font-size:0.82rem;font-weight:700;color:${p};text-decoration:none;}
+.certs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.1rem;}
+.cert-card{background:#fff;border-radius:14px;padding:1.3rem;box-shadow:0 4px 20px rgba(0,0,0,0.07);border:1px solid ${l};display:flex;gap:1rem;align-items:flex-start;}
+.cert-ic{width:42px;height:42px;min-width:42px;background:${p};border-radius:11px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:0.78rem;font-weight:700;}
+.cert-name{font-size:0.92rem;font-weight:700;color:#1a0e2e;margin-bottom:0.15rem;}
+.cert-by{font-size:0.75rem;color:#6b5b8a;margin-bottom:0.35rem;}
+.cert-ok{font-size:0.68rem;font-weight:700;color:#16a34a;background:#dcfce7;padding:2px 10px;border-radius:50px;}
+.contact-wrap{display:grid;grid-template-columns:1fr 1.4fr;gap:3rem;align-items:start;}
+.ci-item{display:flex;gap:1rem;align-items:center;margin-bottom:1.3rem;}
+.ci-icon{width:42px;height:42px;min-width:42px;background:${l};border-radius:11px;display:flex;align-items:center;justify-content:center;color:${d};font-size:1rem;font-weight:700;}
+.ci-l{font-size:0.72rem;font-weight:700;color:#6b5b8a;text-transform:uppercase;letter-spacing:1px;}
+.ci-v{font-size:0.9rem;color:#1a0e2e;font-weight:600;margin-top:2px;}
+.form-box{background:#fff;border-radius:20px;padding:2rem;box-shadow:0 4px 20px rgba(0,0,0,0.07);border:1px solid ${l};}
+.fg{margin-bottom:1rem;}
+.fg label{display:block;font-size:0.8rem;font-weight:700;color:#1a0e2e;margin-bottom:0.4rem;}
+.fg input,.fg textarea{width:100%;padding:11px 14px;border:1.5px solid ${l};border-radius:10px;font-family:Arial,sans-serif;font-size:0.88rem;color:#1a0e2e;background:${pa};outline:none;}
+.fg input:focus,.fg textarea:focus{border-color:${p};}
+.fg textarea{resize:vertical;min-height:110px;}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+footer{background:#1a0e2e;color:rgba(255,255,255,0.6);text-align:center;padding:2rem 5%;}
+.f-logo{font-size:1.3rem;font-weight:700;color:#fff;margin-bottom:0.8rem;}
+.f-logo span{color:${p};}
+.socials{display:flex;gap:0.8rem;justify-content:center;margin:0.8rem 0 1rem;}
+.soc{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,0.7);font-size:0.85rem;text-decoration:none;font-weight:700;}
+.soc:hover{background:${p};color:#fff;}
+footer p{font-size:0.8rem;}
+@media(max-width:760px){.contact-wrap{grid-template-columns:1fr;}.fr{grid-template-columns:1fr;}.nav-links{display:none;}.hero h1{font-size:2rem;}}
+</style>
+</head>
+<body>
+<nav>
+  <div class="logo">${initials}<span>.</span></div>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#education">Education</a></li>
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#certificates">Certificates</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+<section class="hero" id="home">
+  <div>
+    <div class="hero-tag">${tagline}</div>
+    <h1>Hi, I'm <span>${name}</span></h1>
+    <p>${bio}</p>
+    <div class="hero-btns">
+      <a href="#projects" class="btn btn-p">View Projects</a>
+      <a href="#contact" class="btn btn-o">Contact Me</a>
+    </div>
+    <div class="hero-stats">
+      <div><div class="stat-n">${projcount}</div><div class="stat-l">Projects Built</div></div>
+      <div><div class="stat-n">${certcount}</div><div class="stat-l">Certificates</div></div>
+      <div><div class="stat-n">100%</div><div class="stat-l">Dedication</div></div>
+    </div>
+  </div>
+</section>
+<section id="about">
+  <div class="sec-tag">About Me</div><div class="bar"></div>
+  <h2 class="sec-title">About ${name}</h2>
+  <p class="about-p">${bio}</p>
+  <div class="about-meta">
+    <div><div class="meta-l">Name</div><div class="meta-v">${name}</div></div>
+    <div><div class="meta-l">Location</div><div class="meta-v">${location}</div></div>
+    <div><div class="meta-l">Email</div><div class="meta-v">${email}</div></div>
+    <div><div class="meta-l">Available</div><div class="meta-v">Immediately</div></div>
+  </div>
+  <a href="#contact" class="btn btn-p">Hire Me</a>
+</section>
+<section id="education" class="alt">
+  <div class="sec-tag">My Journey</div><div class="bar"></div>
+  <h2 class="sec-title">Education</h2>
+  <p class="sec-desc">My academic background and qualifications.</p>
+  <div class="timeline">${eduHTML}</div>
+</section>
+<section id="skills">
+  <div class="sec-tag">What I Know</div><div class="bar"></div>
+  <h2 class="sec-title">Skills</h2>
+  <p class="sec-desc">Technologies and tools I use to build great software.</p>
+  <div class="skills-grid">${skillHTML}</div>
+</section>
+<section id="projects" class="alt">
+  <div class="sec-tag">What I Built</div><div class="bar"></div>
+  <h2 class="sec-title">Projects</h2>
+  <p class="sec-desc">Real-world projects that demonstrate my skills.</p>
+  <div class="proj-grid">${projHTML}</div>
+</section>
+<section id="certificates">
+  <div class="sec-tag">My Achievements</div><div class="bar"></div>
+  <h2 class="sec-title">Certificates</h2>
+  <p class="sec-desc">Certifications that validate my technical knowledge.</p>
+  <div class="certs-grid">${certHTML}</div>
+</section>
+<section id="contact" class="alt">
+  <div class="sec-tag">Get In Touch</div><div class="bar"></div>
+  <h2 class="sec-title">Contact Me</h2>
+  <p class="sec-desc">Have an opportunity? My inbox is always open!</p>
+  <div class="contact-wrap">
+    <div>
+      ${email ? `<div class="ci-item"><div class="ci-icon">@</div><div><div class="ci-l">Email</div><div class="ci-v">${email}</div></div></div>` : ''}
+      ${phone ? `<div class="ci-item"><div class="ci-icon">&#128222;</div><div><div class="ci-l">Phone</div><div class="ci-v">${phone}</div></div></div>` : ''}
+      ${location ? `<div class="ci-item"><div class="ci-icon">&#128205;</div><div><div class="ci-l">Location</div><div class="ci-v">${location}</div></div></div>` : ''}
+      ${linkedin ? `<div class="ci-item"><div class="ci-icon">in</div><div><div class="ci-l">LinkedIn</div><div class="ci-v">${linkedin}</div></div></div>` : ''}
+      ${github ? `<div class="ci-item"><div class="ci-icon">GH</div><div><div class="ci-l">GitHub</div><div class="ci-v">${github}</div></div></div>` : ''}
+    </div>
+    <div class="form-box">
+      <div class="fr">
+        <div class="fg"><label>First Name</label><input type="text" placeholder="John"/></div>
+        <div class="fg"><label>Last Name</label><input type="text" placeholder="Doe"/></div>
+      </div>
+      <div class="fg"><label>Email</label><input type="email" placeholder="john@email.com"/></div>
+      <div class="fg"><label>Subject</label><input type="text" placeholder="Job Opportunity"/></div>
+      <div class="fg"><label>Message</label><textarea placeholder="Write your message..."></textarea></div>
+      <button class="btn btn-p" style="width:100%;text-align:center;" onclick="alert('Thank you! I will get back to you soon.')">Send Message</button>
+    </div>
+  </div>
+</section>
+<footer>
+  <div class="f-logo">${initials}<span>.</span></div>
+  <div class="socials">
+    ${github ? `<a href="https://${github}" class="soc" target="_blank">GH</a>` : ''}
+    ${linkedin ? `<a href="https://${linkedin}" class="soc" target="_blank">in</a>` : ''}
+    ${email ? `<a href="mailto:${email}" class="soc">@</a>` : ''}
+  </div>
+  <p>${name}</p>
+</footer>
+</body>
+</html>`;
+
+  document.getElementById('modal').classList.add('open');
+}
+
+function downloadPortfolio() {
+  const blob = new Blob([generatedHTML], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'my-portfolio.html';
+  a.click();
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+</script>
+</body>
+</html>
